@@ -64,14 +64,17 @@ body { padding:16px 22px 18px; overflow:hidden; }
  .left { justify-content:flex-start; padding-top:30px; overflow:hidden; }
  .time { font-size:170px !important; line-height:1; letter-spacing:-5px; }
 }
+html { -webkit-text-size-adjust:100%; }
+svg.time { display:block; width:100%; height:170px; -webkit-flex-shrink:0; flex-shrink:0; }
+@media (max-width:700px), (orientation:portrait) { svg.time { height:100px; } }
 </style>
 </head>
 <body>
 <div class="dashboard">
-  <div class="topline"><span>HOME DASHBOARD v3</span><span>SEOUL · KOREA</span></div>
+  <div class="topline"><span>HOME DASHBOARD v4</span><span>SEOUL · KOREA</span></div>
   <div class="main">
     <section class="left">
-      <div class="time" id="clock" style="font-size:150px !important;">--:--</div>
+      <svg class="time" viewBox="0 0 400 150" preserveAspectRatio="xMinYMid meet"><text id="clock" x="0" y="125" fill="#f4f5f7" font-size="150" font-weight="200">--:--</text></svg>
       <div class="date" id="dateLine">날짜를 불러오는 중</div>
       <div class="section-title">CURRENT WEATHER</div>
       <div class="weather">
@@ -100,7 +103,7 @@ body { padding:16px 22px 18px; overflow:hidden; }
   function pad(n) { return n < 10 ? "0" + n : String(n); }
   function updateClock() {
     var d = new Date();
-    document.getElementById("clock").innerHTML = pad(d.getHours()) + ":" + pad(d.getMinutes());
+    document.getElementById("clock").textContent = pad(d.getHours()) + ":" + pad(d.getMinutes());
     document.getElementById("dateLine").innerHTML = d.getFullYear() + "년 " + (d.getMonth()+1) + "월 " + d.getDate() + "일 " + dayNames[d.getDay()] + "요일";
   }
   function renderCalendar() {
