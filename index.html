@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<title>우리집 대시보드</title>
+<style>
+* { box-sizing: border-box; }
+html, body { margin:0; width:100%; min-height:100%; background:#050607; color:#f4f5f7; font-family:-apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif; }
+body { padding:18px; }
+.dashboard { width:100%; max-width:1100px; margin:0 auto; }
+.topline { display:flex; justify-content:space-between; align-items:center; color:#8f98a3; font-size:14px; letter-spacing:2px; padding:4px 4px 16px; }
+.main { display:flex; gap:18px; align-items:stretch; }
+.left { flex:1.15; min-width:0; display:flex; flex-direction:column; justify-content:center; padding:18px 10px 18px 4px; }
+.right { flex:0.85; min-width:0; border-left:1px solid #252a31; padding:10px 8px 10px 24px; }
+.time { font-size:clamp(76px, 15vw, 150px); line-height:0.95; font-weight:200; letter-spacing:-6px; white-space:nowrap; }
+.date { margin-top:18px; font-size:clamp(20px, 3.2vw, 32px); color:#c5cbd2; font-weight:300; }
+.weather { display:flex; align-items:center; gap:14px; margin:12px 0 18px; }
+.weather-icon { font-size:58px; line-height:1; }
+.temp { font-size:clamp(42px, 7vw, 68px); font-weight:300; line-height:1; }
+.weather-desc { color:#aeb6c0; font-size:16px; margin-top:8px; }
+.location { color:#8f98a3; font-size:14px; margin-top:5px; }
+.section-title { color:#8f98a3; font-size:13px; letter-spacing:2px; margin:14px 0 12px; }
+.calendar-head { display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; font-size:22px; font-weight:400; }
+.calendar-head button { background:transparent; color:#b8c0ca; border:1px solid #343b45; border-radius:50%; width:34px; height:34px; font-size:20px; }
+.week, .days { display:grid; grid-template-columns:repeat(7,1fr); text-align:center; }
+.week span { color:#747e89; font-size:13px; padding:8px 0; }
+.days span { display:flex; align-items:center; justify-content:center; aspect-ratio:1/0.78; font-size:16px; color:#d7dbe0; border-radius:50%; max-width:42px; margin:auto; width:100%; }
+.days .today { background:#f1f3f5; color:#101317; font-weight:700; }
+.days .sun { color:#d77b7b; }
+.days .sat { color:#7ea8dc; }
+.days .muted { color:#444b54; }
+.forecast { display:flex; justify-content:space-between; gap:6px; margin-top:14px; border-top:1px solid #252a31; padding-top:13px; }
+.forecast-item { text-align:center; flex:1; color:#9da6b1; font-size:12px; }
+.forecast-item .ficon { font-size:21px; display:block; margin:5px 0; }
+.forecast-item b { color:#e2e5e9; font-size:13px; font-weight:500; }
+.status { color:#65717d; font-size:11px; margin-top:14px; min-height:14px; }
+@media (orientation:portrait) {
+ body { padding:14px; }
+ .main { flex-direction:column; gap:10px; }
+ .left { padding:12px 4px 18px; }
+ .right { border-left:0; border-top:1px solid #252a31; padding:14px 4px 4px; }
+ .time { font-size:clamp(70px, 19vw, 112px); }
+ .date { margin-top:10px; }
+ .weather { margin:6px 0 10px; }
+ .forecast { margin-top:10px; }
+}
+</style>
+</head>
+<body>
+<div class="dashboard">
+  <div class="topline"><span>HOME DASHBOARD</span><span id="weekdayLabel">SEOUL · KOREA</span></div>
+  <div class="main">
+    <section class="left">
+      <div class="time" id="clock">--:--</div>
+      <div class="date" id="dateLine">날짜를 불러오는 중</div>
+      <div class="section-title">CURRENT WEATHER</div>
+      <div class="weather">
+        <div class="weather-icon" id="weatherIcon">☁️</div>
+        <div><div class="temp"><span id="temperature">--</span>°</div><div class="weather-desc" id="weatherText">날씨 정보를 불러오는 중</div><div class="location" id="weatherLocation">서울</div></div>
+      </div>
+    </section>
+    <section class="right">
+      <div class="section-title">MONTHLY CALENDAR</div>
+      <div class="calendar-head"><button type="button" id="prevMonth" aria-label="이전 달">‹</button><span id="monthTitle">----</span><button type="button" id="nextMonth" aria-label="다음 달">›</button></div>
+      <div class="week"><span class="sun">일</span><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span class="sat">토</span></div>
+      <div class="days" id="calendarDays"></div>
+      <div class="section-title" style="margin-top:20px">7-DAY FORECAST</div>
+      <div class="forecast" id="forecast"><div class="forecast-item">예보 불러오는 중</div></div>
+      <div class="status" id="status">날씨는 인터넷 연결 시 자동으로 갱신됩니다.</div>
+    </section>
+  </div>
+</div>
+<script>
+(function () {
+  var now = new Date();
+  var viewYear = now.getFullYear();
+  var viewMonth = now.getMonth();
+  var dayNames = ["일","월","화","수","목","금","토"];
+  var monthNames = ["1월","2월","3월","4월","5월","6월","7월","8월","9월","10월","11월","12월"];
+
+  function pad(n) { return n < 10 ? "0" + n : String(n); }
+  function updateClock() {
+    var d = new Date();
+    document.getElementById("clock").innerHTML = pad(d.getHours()) + ":" + pad(d.getMinutes());
+    document.getElementById("dateLine").innerHTML = d.getFullYear() + "년 " + (d.getMonth()+1) + "월 " + d.getDate() + "일 " + dayNames[d.getDay()] + "요일";
+  }
+  function renderCalendar() {
+    var first = new Date(viewYear, viewMonth, 1).getDay();
+    var count = new Date(viewYear, viewMonth + 1, 0).getDate();
+    var prevCount = new Date(viewYear, viewMonth, 0).getDate();
+    var out = "";
+    var i, n, cls;
+    document.getElementById("monthTitle").innerHTML = viewYear + "년 " + monthNames[viewMonth];
+    for (i = 0; i < 42; i++) {
+      n = i - first + 1;
+      cls = "";
+      if (n <= 0) { n = prevCount + n; cls = "muted"; }
+      else if (n > count) { n = n - count; cls = "muted"; }
+      else if (n === now.getDate() && viewMonth === now.getMonth() && viewYear === now.getFullYear()) { cls = "today"; }
+      if (i % 7 === 0 && cls !== "today" && cls !== "muted") cls += " sun";
+      if (i % 7 === 6 && cls !== "today" && cls !== "muted") cls += " sat";
+      out += '<span class="' + cls + '">' + n + '</span>';
+    }
+    document.getElementById("calendarDays").innerHTML = out;
+  }
+  document.getElementById("prevMonth").onclick = function () { viewMonth--; if (viewMonth < 0) { viewMonth = 11; viewYear--; } renderCalendar(); };
+  document.getElementById("nextMonth").onclick = function () { viewMonth++; if (viewMonth > 11) { viewMonth = 0; viewYear++; } renderCalendar(); };
+
+  function weatherInfo(code) {
+    if (code === 0) return ["☀️","맑음"];
+    if (code === 1 || code === 2) return ["🌤️","대체로 맑음"];
+    if (code === 3) return ["☁️","흐림"];
+    if (code === 45 || code === 48) return ["🌫️","안개"];
+    if (code >= 51 && code <= 67) return ["🌧️","이슬비·비"];
+    if (code >= 71 && code <= 77) return ["❄️","눈"];
+    if (code >= 80 && code <= 82) return ["🌦️","소나기"];
+    if (code >= 85 && code <= 86) return ["🌨️","눈 소나기"];
+    if (code >= 95) return ["⛈️","뇌우"];
+    return ["☁️","날씨 정보"];
+  }
+  function loadWeather() {
+    var url = "https://api.open-meteo.com/v1/forecast?latitude=37.5665&longitude=126.9780&current_weather=true&daily=weathercode,temperature_2m_max,temperature_2m_min&timezone=Asia%2FSeoul&forecast_days=7";
+    var xhr = new XMLHttpRequest();
+    xhr.open("GET", url, true);
+    xhr.onreadystatechange = function () {
+      if (xhr.readyState !== 4) return;
+      if (xhr.status >= 200 && xhr.status < 300) {
+        try {
+          var data = JSON.parse(xhr.responseText);
+          var current = data.current_weather;
+          var info = weatherInfo(current.weathercode);
+          document.getElementById("weatherIcon").innerHTML = info[0];
+          document.getElementById("temperature").innerHTML = Math.round(current.temperature);
+          document.getElementById("weatherText").innerHTML = info[1];
+          var daily = data.daily;
+          var html = "";
+          for (var i = 0; i < daily.time.length; i++) {
+            var dt = new Date(daily.time[i] + "T12:00:00");
+            var wi = weatherInfo(daily.weathercode[i]);
+            html += '<div class="forecast-item">' + dayNames[dt.getDay()] + '<span class="ficon">' + wi[0] + '</span><b>' + Math.round(daily.temperature_2m_max[i]) + '°</b><br>' + Math.round(daily.temperature_2m_min[i]) + '°</div>';
+          }
+          document.getElementById("forecast").innerHTML = html;
+          document.getElementById("status").innerHTML = "날씨 업데이트: " + current.time.substring(11,16);
+        } catch (e) {
+          document.getElementById("status").innerHTML = "날씨 정보를 읽지 못했습니다.";
+        }
+      } else {
+        document.getElementById("status").innerHTML = "날씨 연결 실패 · 인터넷 연결을 확인해 주세요.";
+      }
+    };
+    xhr.onerror = function () { document.getElementById("status").innerHTML = "날씨 연결 실패 · 인터넷 연결을 확인해 주세요."; };
+    xhr.send();
+  }
+  updateClock();
+  renderCalendar();
+  setInterval(updateClock, 1000);
+  loadWeather();
+  setInterval(loadWeather, 30 * 60 * 1000);
+}());
+</script>
+</body>
+</html>
