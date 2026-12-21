@@ -58,7 +58,10 @@ body { padding:16px 22px 18px; overflow:hidden; }
  .forecast-item { font-size:11px; }
  .forecast-item .ficon { font-size:21px; }
  .forecast-item b { font-size:13px; }
-}
+ .left { justify-content:flex-start; padding-top:30px; }
+ .week, .days { display:-webkit-flex; display:flex; -webkit-flex-wrap:wrap; flex-wrap:wrap; }
+.week span, .days span { width:14.28%; }
+.days span { margin:0; border-radius:10px; }
 </style>
 </head>
 <body>
